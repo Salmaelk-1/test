@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Facturation - Cabinet d'Ophtalmologie</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: white;
+            width: 90%;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            transform: scale(0.7);
+            opacity: 0;
+            transition: all 0.3s ease-in-out;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .close-btn {
+            font-size: 24px;
+            cursor: pointer;
+            color: #666;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #2c3e50;
+        }
+
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        .modal-footer {
+            margin-top: 20px;
+            text-align: right;
+        }
+
+        .modal-footer button {
+            padding: 8px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-left: 10px;
+        }
+
+        .invoice-preview {
+            background: white;
+            padding: 30px;
+            margin: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .invoice-header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #3498db;
+        }
+
+        .invoice-header h2 {
+            color: #2c3e50;
+            font-size: 24px;
+            margin-bottom: 15px;
+        }
+
+        .cabinet-info {
+            font-weight: bold;
+            color: #34495e;
+            margin-bottom: 5px;
+        }
+
+        .invoice-details {
+            margin-bottom: 30px;
+        }
+
+        .patient-details {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+        }
+
+        .patient-details h3 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+
+        .patient-details p {
+            margin-bottom: 8px;
+            color: #34495e;
+        }
+
+        .invoice-items {
+            margin: 30px 0;
+        }
+
+        .invoice-items h3 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+
+        .items-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        .items-table th {
+            background: #f8f9fa;
+            padding: 12px;
+            text-align: left;
+            color: #2c3e50;
+            font-weight: 600;
+        }
+
+        .items-table td {
+            padding: 12px;
+            border-top: 1px solid #ddd;
+            color: #34495e;
+        }
+
+        .invoice-total {
+            text-align: right;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 2px solid #3498db;
+            font-size: 18px;
+            color: #2c3e50;
+        }
+
+        .invoice-footer {
+            margin-top: 40px;
+            text-align: center;
+            color: #7f8c8d;
+            font-style: italic;
+        }
+
+        .invoice-footer p {
+            margin: 5px 0;
+        }
+
+        body {
+            background: #f4f7fa;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            height: 100%;
+            width: 250px;
+            background: #2c3e50;
+            padding: 20px;
+            color: white;
+        }
+
+        .sidebar-header {
+            text-align: center;
+            padding: 20px 0;
+        }
+
+        .sidebar-header img {
+            width: 150px;
+            height: auto;
+            margin-bottom: 10px;
+            display: block;
+            margin-left: auto;
+            margin-right: auto;
+            border-bottom: 1px solid #455a64;
+        }
+
+        .nav-menu {
+            margin-top: 30px;
+        }
+
+        .nav-item {
+            padding: 10px;
+            cursor: pointer;
+            transition: background 0.3s;
+            border-radius: 5px;
+            margin: 2px 0;
+            text-decoration: none;
+            color: white;
+            display: block;
+            font-size: 14px;
+        }
+
+        .nav-item:hover {
+            background: #34495e;
+        }
+
+        .nav-item.active {
+            background: #3498db;
+        }
+
+        .main-content {
+            margin-left: 250px;
+            padding: 30px;
+        }
+
+        .billing-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .new-invoice-btn {
+            background: #3498db;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .new-invoice-btn:hover {
+            background: #2980b9;
+        }
+
+        .billing-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-card h3 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+
+        .stat-card .amount {
+            font-size: 24px;
+            color: #3498db;
+            font-weight: bold;
+        }
+
+        .invoices-table {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+
+        th {
+            background: #f8f9fa;
+            color: #2c3e50;
+            font-weight: 600;
+        }
+
+        tr:hover {
+            background: #f8f9fa;
+        }
+
+        .status-badge {
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 14px;
+        }
+
+        .status-paid {
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+
+        .status-pending {
+            background: #fff3e0;
+            color: #ef6c00;
+        }
+
+        .status-overdue {
+            background: #ffebee;
+            color: #c62828;
+        }
+
+        .action-btn {
+            padding: 5px 10px;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+            margin-right: 5px;
+            color: white;
+        }
+
+        .view-btn {
+            background: #3498db;
+        }
+
+        .print-btn {
+            background: #2ecc71;
+        }
+    </style>
+    <script>
+        function showModal(title = 'Nouvelle Facture') {
+            const modal = document.getElementById('invoiceModal');
+            const modalTitle = document.getElementById('modalTitle');
+            modalTitle.textContent = title;
+            modal.style.display = 'block';
+            setTimeout(() => {
+                modal.querySelector('.modal-content').style.transform = 'scale(1)';
+                modal.querySelector('.modal-content').style.opacity = '1';
+            }, 10);
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('invoiceModal');
+            modal.querySelector('.modal-content').style.transform = 'scale(0.7)';
+            modal.querySelector('.modal-content').style.opacity = '0';
+            setTimeout(() => {
+                modal.style.display = 'none';
+            }, 300);
+        }
+
+        function addInvoice() {
+            showModal();
+        }
+
+        function saveInvoice() {
+            const formData = {
+                patient: document.getElementById('invoicePatient').value,
+                date: document.getElementById('invoiceDate').value,
+                amount: document.getElementById('invoiceAmount').value,
+                description: document.getElementById('invoiceDescription').value
+            };
+
+            if (!formData.patient || !formData.date || !formData.amount) {
+                alert('Veuillez remplir tous les champs obligatoires');
+                return;
+            }
+
+            const newRow = document.createElement('tr');
+            const invoiceNum = 'FAC-' + Math.floor(Math.random() * 1000);
+            const dueDate = new Date(formData.date);
+            dueDate.setDate(dueDate.getDate() + 30);
+
+            newRow.innerHTML = `
+                <td>${invoiceNum}</td>
+                <td>${formData.patient}</td>
+                <td>${new Date(formData.date).toLocaleDateString()}</td>
+                <td>${dueDate.toLocaleDateString()}</td>
+                <td>${formData.amount} </td>
+                <td><span class="status-badge status-pending">En attente</span></td>
+                <td>
+                    <button class="action-btn view-btn" onclick="viewInvoice(this)">Voir</button>
+                    <button class="action-btn print-btn" onclick="printInvoice(this)">Imprimer</button>
+                </td>
+            `;
+            document.querySelector('tbody').appendChild(newRow);
+            closeModal();
+        }
+
+        function viewInvoice(btn) {
+            const row = btn.closest('tr');
+            const invoiceData = {
+                number: row.cells[0].textContent,
+                patient: row.cells[1].textContent,
+                date: row.cells[2].textContent,
+                dueDate: row.cells[3].textContent,
+                amount: row.cells[4].textContent,
+                status: row.cells[5].textContent
+            };
+        
+            const modal = document.getElementById('viewInvoiceModal');
+            const modalContent = modal.querySelector('.invoice-preview');
+            modalContent.innerHTML = `
+                <div class="invoice-header">
+                    <h2>Facture ${invoiceData.number}</h2>
+                    <p class="cabinet-info">Cabinet d'Ophtalmologie Dr. EL KOUACH Salma</p>
+                    <p>123 Avenue de la Santé, 1100 Salé</p>
+                    <p>Tél: 08 23 45 67 89</p>
+                </div>
+                <div class="invoice-details">
+                    <div class="patient-details">
+                        <h3>Informations Patient</h3>
+                        <p><strong>Nom du patient:</strong> ${invoiceData.patient}</p>
+                        <p><strong>Date de facturation:</strong> ${invoiceData.date}</p>
+                        <p><strong>Statut:</strong> ${invoiceData.status}</p>
+                    </div>
+                </div>
+                <div class="invoice-items">
+                    <h3>Consultation ophtalmologique</h3>
+                    <table class="items-table">
+                        <thead>
+                            <tr>
+                                <th>Montant</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                           
+                        </tbody>
+                    </table>
+                </div>
+                <div class="invoice-total">
+                    <p><strong>Total TTC:</strong> ${invoiceData.amount}</p>
+                </div>
+                <div class="invoice-footer">
+                    <p>Merci de votre confiance</p>
+                    <p>Paiement à réception de la facture</p>
+                </div>
+            `;
+            modal.style.display = 'block';
+            setTimeout(() => {
+                modal.querySelector('.modal-content').style.transform = 'scale(1)';
+                modal.querySelector('.modal-content').style.opacity = '1';
+            }, 10);
+        }
+
+        function printInvoice(btn) {
+            const row = btn.closest('tr');
+            const invoiceData = {
+                number: row.cells[0].textContent,
+                patient: row.cells[1].textContent,
+                date: row.cells[2].textContent,
+                amount: row.cells[4].textContent
+            };
+
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(`
+                <html>
+                <head>
+                    <title>Facture ${invoiceData.number}</title>
+                    <style>
+                        body { font-family: Arial, sans-serif; padding: 20px; }
+                        .invoice-header { text-align: center; margin-bottom: 30px; }
+                        .invoice-details { margin-bottom: 30px; }
+                        .invoice-total { text-align: right; margin-top: 30px; font-weight: bold; }
+                    </style>
+                </head>
+                <body>
+                    <div class="invoice-header">
+                    <h2>Facture ${invoiceData.number}</h2>
+                    <p class="cabinet-info">Cabinet d'Ophtalmologie Dr. EL KOUACH Salma</p>
+                    <p>123 Avenue de la Santé, 1100 Salé</p>
+                    <p>Tél: 08 23 45 67 89</p>
+                </div>
+                   <div class="invoice-details">
+                    <div class="patient-details">
+                        <h3>Informations Patient</h3>
+                        <p><strong>Nom du patient:</strong> ${invoiceData.patient}</p>
+                        <p><strong>Date de facturation:</strong> ${invoiceData.date}</p>
+                        <p><strong>Statut:</strong> ${invoiceData.status}</p>
+                    </div>
+                    <div class="invoice-items">
+                    <h3>Consultation ophtalmologique</h3>
+                    <table class="items-table">
+                        <thead>
+                            <tr>
+                                <th>Montant</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                           
+                        </tbody>
+                    </table>
+                </div>
+                <div class="invoice-total">
+                    <p><strong>Total TTC:</strong> ${invoiceData.amount}</p>
+                </div>
+                <div class="invoice-footer">
+                    <p>Merci de votre confiance</p>
+                    <p>Paiement à réception de la facture</p>
+                </div>
+                </body>
+                </html>
+            `);
+            printWindow.document.close();
+            setTimeout(() => {
+                printWindow.print();
+                printWindow.close();
+            }, 250);
+        }
+
+        // Fermer les modals si on clique en dehors
+        window.onclick = function(event) {
+            const modals = document.getElementsByClassName('modal');
+            for (let modal of modals) {
+                if (event.target == modal) {
+                    if (modal.id === 'invoiceModal') {
+                        closeModal();
+                    } else {
+                        modal.style.display = 'none';
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body>
+    <div class="modal" id="invoiceModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitle">Nouvelle Facture</h2>
+                <span class="close-btn" onclick="closeModal()">&times;</span>
+            </div>
+            <form id="invoiceForm" onsubmit="event.preventDefault(); saveInvoice();">
+                <div class="form-group">
+                    <label for="invoicePatient">Patient</label>
+                    <input type="text" id="invoicePatient" required>
+                </div>
+                <div class="form-group">
+                    <label for="invoiceDate">Date</label>
+                    <input type="date" id="invoiceDate" required>
+                </div>
+                <div class="form-group">
+                    <label for="invoiceAmount">Montant (€)</label>
+                    <input type="number" id="invoiceAmount" required min="0" step="0.01">
+                </div>
+                <div class="form-group">
+                    <label for="invoiceDescription">Description</label>
+                    <textarea id="invoiceDescription" rows="3"></textarea>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" onclick="closeModal()" class="cancel-btn">Annuler</button>
+                    <button type="submit" class="confirm-btn">Enregistrer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal" id="viewInvoiceModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Détails de la Facture</h2>
+                <span class="close-btn" onclick="document.getElementById('viewInvoiceModal').style.display='none'">&times;</span>
+            </div>
+            <div class="invoice-preview">
+                <!-- Le contenu sera rempli dynamiquement -->
+            </div>
+        </div>
+    </div>
+
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <img src="logo.jpg" alt="Logo Cabinet d'Ophtalmologie" style="width: 150px; height: auto; margin-bottom: 10px;">
+            <h2>Cabinet d'Ophtalmologie</h2>
+        </div>
+        <div class="nav-menu">
+            <a href="dashboard.html" class="nav-item">Tableau de Bord</a>
+            <a href="patients.html" class="nav-item">Patients</a>
+            <a href="rendez-vous.html" class="nav-item">Rendez-vous</a>
+            <a href="facturation.html" class="nav-item active">Facturation</a>
+            <a href="examen.html" class="nav-item">Examens</a>
+            <a href="login.html" class="nav-item">Déconnexion</a>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="billing-header">
+            <h1>Facturation</h1>
+            <button class="new-invoice-btn" onclick="addInvoice()">+ Nouvelle Facture</button>
+        </div>
+
+        <div class="billing-stats">
+            <div class="stat-card">
+                <h3>Total  (Mois)</h3>
+                <div class="amount">12,500DH</div>
+            </div>
+            
+            
+            <div class="stat-card">
+                <h3>Total (Jour)</h3>
+                <div class="amount">5000DH</div>
+            </div>
+        </div>
+
+        <div class="invoices-table">
+            <table>
+                <thead>
+                    <tr>
+                        <th>N° Facture</th>
+                        <th>Patient</th>
+                        <th>Date</th>
+                        <th></th>
+                        <th>Montant</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>F2023-001</td>
+                        <td>hadioui mehdi</td>
+                        <td>22/04/2023</td>
+                        <td></td>
+                        <td>150dh</td>
+                        <td><span class="status-badge status-paid">Payé</span></td>
+                        <td>
+                            <button class="action-btn view-btn" onclick="viewInvoice(this)">Voir</button>
+                            <button class="action-btn print-btn" onclick="printInvoice(this)">Imprimer</button>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>F2023-002</td>
+                        <td>Alaoui mina</td>
+                        <td>18/04/2023</td>
+                        <td></td>
+                        <td>200DH</td>
+                        <td><span class="status-badge status-pending">En attente</span></td>
+                        <td>
+                            <button class="action-btn view-btn" onclick="viewInvoice(this)">Voir</button>
+                            <button class="action-btn print-btn" onclick="printInvoice(this)">Imprimer</button>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>F2023-003</td>
+                        <td>EL KOUACH ayman</td>
+                        <td>15/03/2023</td>
+                        <td></td>
+                        <td>180DH</td>
+                        <td><span class="status-badge status-overdue">non payé</span></td>
+                        <td>
+                            <button class="action-btn view-btn" onclick="viewInvoice(this)">Voir</button>
+                            <button class="action-btn print-btn" onclick="printInvoice(this)">Imprimer</button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</body>
+</html>

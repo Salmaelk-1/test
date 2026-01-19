@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rendez-vous - Cabinet d'Ophtalmologie</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: #f4f7fa;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            height: 100%;
+            width: 250px;
+            background: #2c3e50;
+            padding: 20px;
+            color: white;
+        }
+
+        .sidebar-header {
+            text-align: center;
+            padding: 20px 0;
+            border-bottom: 1px solid #455a64;
+        }
+
+        .sidebar-header img {
+            width: 150px;
+            height: auto;
+            margin-bottom: 10px;
+            display: block;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .nav-menu {
+            margin-top: 30px;
+        }
+
+        .nav-item {
+            padding: 10px;
+            cursor: pointer;
+            transition: background 0.3s;
+            border-radius: 5px;
+            margin: 2px 0;
+            text-decoration: none;
+            color: white;
+            display: block;
+            font-size: 14px;
+        }
+
+        .nav-item:hover {
+            background: #34495e;
+        }
+
+        .nav-item.active {
+            background: #3498db;
+        }
+
+        .main-content {
+            margin-left: 250px;
+            padding: 30px;
+        }
+
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .new-appointment-btn {
+            background: #3498db;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .new-appointment-btn:hover {
+            background: #2980b9;
+        }
+
+        .calendar-navigation {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .nav-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 20px;
+            color: #2c3e50;
+        }
+
+        .current-month {
+            font-size: 20px;
+            font-weight: 500;
+            color: #2c3e50;
+        }
+
+        .calendar {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+
+        .weekdays {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 10px;
+            margin-bottom: 10px;
+            text-align: center;
+            font-weight: 500;
+            color: #2c3e50;
+        }
+
+        .days {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 10px;
+        }
+
+        .day {
+            aspect-ratio: 1;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 10px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .day:hover {
+            background: #f8f9fa;
+        }
+
+        .day.today {
+            background: #e8f4f8;
+            border-color: #3498db;
+        }
+
+        .day.has-appointments {
+            background: #ebf5fb;
+        }
+
+        .day-number {
+            font-weight: 500;
+            margin-bottom: 5px;
+        }
+
+        .appointment-count {
+            font-size: 12px;
+            color: #3498db;
+        }
+
+        .appointments-list {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+        }
+
+        .list-header {
+            margin-bottom: 20px;
+            color: #2c3e50;
+        }
+
+        .appointment-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .appointment-item:last-child {
+            border-bottom: none;
+        }
+
+        .appointment-info {
+            flex: 1;
+        }
+
+        .appointment-time {
+            font-weight: 500;
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+
+        .appointment-patient {
+            color: #7f8c8d;
+        }
+
+        .appointment-type {
+            background: #e8f6f3;
+            color: #16a085;
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 14px;
+            margin: 0 15px;
+        }
+
+        .appointment-status {
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 14px;
+        }
+
+        .status-confirmed {
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+
+        .status-pending {
+            background: #fff3e0;
+            color: #ef6c00;
+        }
+
+        .status-cancelled {
+            background: #ffebee;
+            color: #c62828;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: white;
+            width: 90%;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease-in-out;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .close-btn {
+            font-size: 24px;
+            cursor: pointer;
+            color: #666;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #2c3e50;
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        .modal-footer {
+            margin-top: 20px;
+            text-align: right;
+        }
+
+        .modal-footer button {
+            padding: 8px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-left: 10px;
+        }
+
+        .action-btn {
+            padding: 5px 10px;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+            margin-right: 5px;
+            color: white;
+        }
+
+        .confirm-btn {
+            background: #2ecc71;
+        }
+
+        .cancel-btn {
+            background: #e74c3c;
+        }
+
+        .edit-btn {
+            background: #3498db;
+        }
+
+        .delete-btn {
+            background: #e74c3c;
+        }
+    </style>
+    <script>
+        function showModal(title = 'Nouveau Rendez-vous', appointment = null) {
+            const modal = document.getElementById('appointmentModal');
+            const modalTitle = document.getElementById('modalTitle');
+            modalTitle.textContent = title;
+
+            if (appointment) {
+                document.getElementById('appointmentPatient').value = appointment.patient;
+                document.getElementById('appointmentDate').value = appointment.date;
+                document.getElementById('appointmentTime').value = appointment.time;
+                document.getElementById('appointmentType').value = appointment.type;
+            } else {
+                document.getElementById('appointmentForm').reset();
+            }
+
+            modal.style.display = 'block';
+            setTimeout(() => {
+                modal.querySelector('.modal-content').style.transform = 'scale(1)';
+                modal.querySelector('.modal-content').style.opacity = '1';
+            }, 10);
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('appointmentModal');
+            modal.querySelector('.modal-content').style.transform = 'scale(0.7)';
+            modal.querySelector('.modal-content').style.opacity = '0';
+            setTimeout(() => {
+                modal.style.display = 'none';
+            }, 300);
+        }
+
+        function addAppointment() {
+            showModal();
+        }
+
+        function saveAppointment() {
+            const formData = {
+                patient: document.getElementById('appointmentPatient').value,
+                date: document.getElementById('appointmentDate').value,
+                time: document.getElementById('appointmentTime').value,
+                type: document.getElementById('appointmentType').value
+            };
+
+            if (!formData.patient || !formData.date || !formData.time || !formData.type) {
+                alert('Veuillez remplir tous les champs obligatoires');
+                return;
+            }
+
+            const newAppointment = document.createElement('div');
+            newAppointment.className = 'appointment-item';
+            newAppointment.innerHTML = `
+                <div class="appointment-info">
+                    <div class="appointment-time">${formData.time}</div>
+                    <div class="appointment-patient">${formData.patient}</div>
+                </div>
+                <span class="appointment-type">${formData.type}</span>
+                <span class="appointment-status status-pending">En attente</span>
+                <div class="appointment-actions">
+                    <button class="action-btn confirm-btn" onclick="confirmAppointment(this)">Confirmer</button>
+                    <button class="action-btn cancel-btn" onclick="cancelAppointment(this)">Annuler</button>
+                    <button class="action-btn edit-btn" onclick="editAppointment(this)">Modifier</button>
+                    <button class="action-btn delete-btn" onclick="deleteAppointment(this)">Supprimer</button>
+                </div>
+            `;
+            document.querySelector('.appointments-list').appendChild(newAppointment);
+            closeModal();
+        }
+
+        function editAppointment(btn) {
+            const appointmentItem = btn.closest('.appointment-item');
+            const appointment = {
+                patient: appointmentItem.querySelector('.appointment-patient').textContent,
+                time: appointmentItem.querySelector('.appointment-time').textContent,
+                type: appointmentItem.querySelector('.appointment-type').textContent,
+                date: new Date().toISOString().split('T')[0]
+            };
+            showModal('Modifier Rendez-vous', appointment);
+        }
+
+        function deleteAppointment(btn) {
+            const appointmentItem = btn.closest('.appointment-item');
+            const patient = appointmentItem.querySelector('.appointment-patient').textContent;
+            if (confirm(`Voulez-vous vraiment supprimer le rendez-vous de ${patient} ?`)) {
+                appointmentItem.style.transform = 'translateX(100%)';
+                appointmentItem.style.opacity = '0';
+                setTimeout(() => {
+                    appointmentItem.remove();
+                }, 300);
+            }
+        }
+
+        function confirmAppointment(btn) {
+            const appointmentItem = btn.closest('.appointment-item');
+            const status = appointmentItem.querySelector('.appointment-status');
+            status.className = 'appointment-status status-confirmed';
+            status.textContent = 'Confirmé';
+        }
+
+        function cancelAppointment(btn) {
+            const appointmentItem = btn.closest('.appointment-item');
+            const status = appointmentItem.querySelector('.appointment-status');
+            status.className = 'appointment-status status-cancelled';
+            status.textContent = 'Annulé';
+        }
+
+        // Fermer le modal si on clique en dehors
+        window.onclick = function(event) {
+            const modal = document.getElementById('appointmentModal');
+            if (event.target == modal) {
+                closeModal();
+            }
+        }
+    </script>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <img src="logo.jpg" alt="Logo Cabinet d'Ophtalmologie" style="width: 150px; height: auto; margin-bottom: 10px;">
+            <h2>Cabinet d'Ophtalmologie</h2>
+        </div>
+        <div class="nav-menu">
+            <a href="dashboard.html" class="nav-item">Tableau de Bord</a>
+            <a href="patients.html" class="nav-item">Patients</a>
+            <a href="rendez-vous.html" class="nav-item active">Rendez-vous</a>
+            <a href="facturation.html" class="nav-item">Facturation</a>
+            <a href="examen.html" class="nav-item">Examens</a>
+            <a href="login.html" class="nav-item">Déconnexion</a>
+        </div>
+    </div>
+
+    <div class="modal" id="appointmentModal">
+        <div class="modal-content" style="transform: scale(0.7); opacity: 0;">
+            <div class="modal-header">
+                <h2 id="modalTitle">Nouveau Rendez-vous</h2>
+                <span class="close-btn" onclick="closeModal()">&times;</span>
+            </div>
+            
+
+            <form id="appointmentForm" onsubmit="event.preventDefault(); saveAppointment();">
+                <div class="form-group">
+                    <label for="appointmentPatient">Patient</label>
+                    <input type="text" id="appointmentPatient" required>
+                </div>
+                <div class="form-group">
+                    <label for="appointmentDate">Date</label>
+                    <input type="date" id="appointmentDate" required>
+                </div>
+                <div class="form-group">
+                    <label for="appointmentTime">Heure</label>
+                    <input type="time" id="appointmentTime" required>
+                </div>
+                <div class="form-group">
+                    <label for="appointmentType">Type de consultation</label>
+                    <select id="appointmentType" required>
+                        <option value="">Sélectionnez un type</option>
+                        <option value="Consultation standard">Consultation standard</option>
+                        <option value="Urgence">Urgence</option>
+                        <option value="Suivi">Suivi</option>
+                        <option value="Contrôle">Contrôle</option>
+                    </select>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" onclick="closeModal()" class="cancel-btn">Annuler</button>
+                    <button type="submit" class="confirm-btn">Enregistrer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="calendar-header">
+            <h1>Gestion des Rendez-vous</h1>
+            <button class="new-appointment-btn" onclick="addAppointment()">+ Nouveau Rendez-vous</button>
+        </div>
+
+        <div class="calendar">
+            <div class="calendar-navigation">
+                <button class="nav-btn">←</button>
+                <div class="current-month">Avril 2023</div>
+                <button class="nav-btn">→</button>
+            </div>
+
+            <div class="weekdays">
+                <div>Lun</div>
+                <div>Mar</div>
+                <div>Mer</div>
+                <div>Jeu</div>
+                <div>Ven</div>
+                <div>Sam</div>
+                <div>Dim</div>
+            </div>
+
+            <div class="days">
+                <div class="day">
+                    <div class="day-number">27</div>
+                </div>
+                <div class="day">
+                    <div class="day-number">28</div>
+                </div>
+                <div class="day">
+                    <div class="day-number">29</div>
+                </div>
+                <div class="day">
+                    <div class="day-number">30</div>
+                </div>
+                <div class="day">
+                    <div class="day-number">31</div>
+                </div>
+                <div class="day">
+                    <div class="day-number">1</div>
+                </div>
+                <div class="day">
+                    <div class="day-number">2</div>
+                </div>
+                <div class="day">
+                    <div class="day-number">3</div>
+                    <div class="appointment-count">2 RDV</div>
+                </div>
+                <div class="day has-appointments">
+                    <div class="day-number">4</div>
+                    <div class="appointment-count">3 RDV</div>
+                </div>
+                <div class="day">
+                    <div class="day-number">5</div>
+                </div>
+                <div class="day today">
+                    <div class="day-number">6</div>
+                    <div class="appointment-count">4 RDV</div>
+                </div>
+                <div class="day">
+                    <div class="day-number">7</div>
+                </div>
+                <div class="day">
+                    <div class="day-number">8</div>
+                </div>
+                <div class="day">
+                    <div class="day-number">9</div>
+                </div>
+                <!-- Autres jours... -->
+            </div>
+        </div>
+
+        <div class="appointments-list">
+            <h2 class="list-header">Rendez-vous du Jour</h2>
+            <div class="appointment-item">
+                <div class="appointment-info">
+                    <div class="appointment-time">09:00 - 09:30</div>
+                    <div class="appointment-patient">Asaf nada</div>
+                </div>
+                <span class="appointment-type">Consultation</span>
+                <span class="appointment-status status-confirmed">Confirmé</span>
+                <div class="appointment-actions">
+                    <button class="action-btn confirm-btn" onclick="confirmAppointment(this)">Confirmer</button>
+                    <button class="action-btn cancel-btn" onclick="cancelAppointment(this)">Annuler</button>
+                    <button class="action-btn edit-btn" onclick="editAppointment(this)">Modifier</button>
+                    <button class="action-btn delete-btn" onclick="deleteAppointment(this)">Supprimer</button>
+                </div>
+            </div>
+            <div class="appointment-item">
+                <div class="appointment-info">
+                    <div class="appointment-time">10:00 - 10:45</div>
+                    <div class="appointment-patient">Berrahou aziza</div>
+                </div>
+                <span class="appointment-type">controle</span>
+                <span class="appointment-status status-pending">En attente</span>
+                <div class="appointment-actions">
+                    <button class="action-btn confirm-btn" onclick="confirmAppointment(this)">Confirmer</button>
+                    <button class="action-btn cancel-btn" onclick="cancelAppointment(this)">Annuler</button>
+                    <button class="action-btn edit-btn" onclick="editAppointment(this)">Modifier</button>
+                    <button class="action-btn delete-btn" onclick="deleteAppointment(this)">Supprimer</button>
+                </div>
+            </div>
+            <div class="appointment-item">
+                <div class="appointment-info">
+                    <div class="appointment-time">11:30 - 12:00</div>
+                    <div class="appointment-patient">Benmoussa fadwa</div>
+                </div>
+                <span class="appointment-type">Suivi</span>
+                <span class="appointment-status status-cancelled">Annulé</span>
+                <div class="appointment-actions">
+                    <button class="action-btn confirm-btn" onclick="confirmAppointment(this)">Confirmer</button>
+                    <button class="action-btn cancel-btn" onclick="cancelAppointment(this)">Annuler</button>
+                    <button class="action-btn edit-btn" onclick="editAppointment(this)">Modifier</button>
+                    <button class="action-btn delete-btn" onclick="deleteAppointment(this)">Supprimer</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

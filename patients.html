@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestion des Patients - Cabinet d'Ophtalmologie</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: #f4f7fa;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            height: 100%;
+            width: 250px;
+            background: #2c3e50;
+            padding: 20px;
+            color: white;
+        }
+
+        .sidebar-header {
+            text-align: center;
+            padding: 20px 0;
+            border-bottom: 1px solid #455a64;
+        }
+
+        .sidebar-header img {
+            width: 150px;
+            height: auto;
+            margin-bottom: 10px;
+            display: block;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .nav-menu {
+            margin-top: 30px;
+        }
+
+        .nav-item {
+            padding: 10px;
+            cursor: pointer;
+            transition: background 0.3s;
+            border-radius: 5px;
+            margin: 2px 0;
+            text-decoration: none;
+            color: white;
+            display: block;
+            font-size: 14px;
+        }
+
+        .nav-item:hover {
+            background: #34495e;
+        }
+
+        .nav-item.active {
+            background: #3498db;
+        }
+
+        .main-content {
+            margin-left: 250px;
+            padding: 30px;
+        }
+
+        .patients-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .add-patient-btn {
+            background: #3498db;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .add-patient-btn:hover {
+            background: #2980b9;
+        }
+
+        .search-bar {
+            margin-bottom: 20px;
+        }
+
+        .search-bar input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            outline: none;
+        }
+
+        .patients-table {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+
+        th {
+            background: #f8f9fa;
+            color: #2c3e50;
+            font-weight: 600;
+        }
+
+        tr:hover {
+            background: #f8f9fa;
+        }
+
+        .action-btn {
+            padding: 5px 10px;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+            margin-right: 5px;
+        }
+
+        .edit-btn {
+            background: #2ecc71;
+            color: white;
+        }
+
+        .delete-btn {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .status {
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 14px;
+        }
+
+        .status-active {
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+
+        .status-inactive {
+            background: #ffebee;
+            color: #c62828;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+        }
+
+        .modal-content {
+            transition: all 0.3s ease-in-out;
+            background: white;
+            width: 90%;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .close-btn {
+            font-size: 24px;
+            cursor: pointer;
+            color: #666;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #2c3e50;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        .modal-footer {
+            margin-top: 20px;
+            text-align: right;
+        }
+
+        .modal-footer button {
+            padding: 8px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-left: 10px;
+        }
+
+        .save-btn {
+            background: #3498db;
+            color: white;
+        }
+
+        .cancel-btn {
+            background: #95a5a6;
+            color: white;
+        }
+    </style>
+    <script>
+        function showModal(title = 'Nouveau Patient', patient = null) {
+            const modal = document.getElementById('patientModal');
+            const modalTitle = document.getElementById('modalTitle');
+            modalTitle.textContent = title;
+
+            if (patient) {
+                document.getElementById('patientNom').value = patient.nom;
+                document.getElementById('patientPrenom').value = patient.prenom;
+                document.getElementById('patientDateNaissance').value = patient.dateNaissance;
+                document.getElementById('patientTelephone').value = patient.telephone;
+                document.getElementById('patientEmail').value = patient.email;
+                document.getElementById('patientAdresse').value = patient.adresse;
+            } else {
+                document.getElementById('patientForm').reset();
+            }
+
+            modal.style.display = 'block';
+        }
+
+        function closeModal() {
+            document.getElementById('patientModal').style.display = 'none';
+        }
+
+        function addPatient() {
+            showModal();
+        }
+
+        let currentEditRow = null;
+
+        function savePatient() {
+            const formData = {
+                nom: document.getElementById('patientNom').value,
+                prenom: document.getElementById('patientPrenom').value,
+                dateNaissance: document.getElementById('patientDateNaissance').value,
+                telephone: document.getElementById('patientTelephone').value,
+                email: document.getElementById('patientEmail').value,
+                adresse: document.getElementById('patientAdresse').value
+            };
+
+            // Validation des champs requis
+            if (!formData.nom || !formData.prenom || !formData.dateNaissance || !formData.telephone) {
+                alert('Veuillez remplir tous les champs obligatoires');
+                return;
+            }
+
+            if (currentEditRow) {
+                // Mode modification
+                currentEditRow.cells[1].textContent = `${formData.nom} ${formData.prenom}`;
+                currentEditRow.cells[2].textContent = formData.dateNaissance;
+                currentEditRow.cells[3].textContent = formData.telephone;
+                currentEditRow = null;
+            } else {
+                // Mode ajout
+                const newRow = document.createElement('tr');
+                const id = Math.floor(Math.random() * 1000);
+                newRow.innerHTML = `
+                    <td>${id}</td>
+                    <td>${formData.nom} ${formData.prenom}</td>
+                    <td>${formData.dateNaissance}</td>
+                    <td>${formData.telephone}</td>
+                    <td>-</td>
+                    <td><span class="status status-active">Actif</span></td>
+                    <td>
+                        <button class="action-btn edit-btn" onclick="editPatient(this)">Modifier</button>
+                        <button class="action-btn delete-btn" onclick="deletePatient(this)">Supprimer</button>
+                    </td>
+                `;
+                document.querySelector('tbody').appendChild(newRow);
+            }
+            closeModal();
+        }
+
+        function editPatient(btn) {
+            const row = btn.closest('tr');
+            const [nom, prenom] = row.cells[1].textContent.split(' ');
+            const patient = {
+                nom: nom,
+                prenom: prenom || '',
+                dateNaissance: row.cells[2].textContent,
+                telephone: row.cells[3].textContent,
+                email: '',
+                adresse: ''
+            };
+            currentEditRow = row;
+            showModal('Modifier Patient', patient);
+            
+            // Ajouter une animation d'ouverture
+            const modalContent = document.querySelector('.modal-content');
+            modalContent.style.transform = 'scale(0.7)';
+            modalContent.style.opacity = '0';
+            setTimeout(() => {
+                modalContent.style.transform = 'scale(1)';
+                modalContent.style.opacity = '1';
+            }, 10);
+        }
+
+        function deletePatient(btn) {
+            const row = btn.closest('tr');
+            const patientName = row.cells[1].textContent;
+            
+            // Créer et afficher la modale de confirmation
+            const confirmModal = document.createElement('div');
+            confirmModal.className = 'modal';
+            confirmModal.innerHTML = `
+                <div class="modal-content" style="max-width: 400px;">
+                    <div class="modal-header">
+                        <h2>Confirmation de suppression</h2>
+                        <span class="close-btn" onclick="this.closest('.modal').remove()">&times;</span>
+                    </div>
+                    <div style="padding: 20px; text-align: center;">
+                        <p>Voulez-vous vraiment supprimer le patient ${patientName} ?</p>
+                        <div class="modal-footer">
+                            <button class="cancel-btn" onclick="this.closest('.modal').remove()">Annuler</button>
+                            <button class="delete-btn" onclick="confirmDelete(this, '${row.cells[0].textContent}')">Confirmer</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(confirmModal);
+            
+            // Animation d'ouverture
+            const modalContent = confirmModal.querySelector('.modal-content');
+            modalContent.style.transform = 'scale(0.7)';
+            modalContent.style.opacity = '0';
+            confirmModal.style.display = 'block';
+            setTimeout(() => {
+                modalContent.style.transform = 'scale(1)';
+                modalContent.style.opacity = '1';
+            }, 10);
+        }
+
+        function confirmDelete(btn, patientId) {
+            const modal = btn.closest('.modal');
+            const row = document.querySelector(`tr td:first-child:contains('${patientId}')`).closest('tr');
+            
+            // Animation de suppression
+            row.style.transition = 'all 0.3s';
+            row.style.transform = 'translateX(100%)';
+            row.style.opacity = '0';
+            
+            setTimeout(() => {
+                row.remove();
+                modal.remove();
+                
+                // Notification de succès
+                const notification = document.createElement('div');
+                notification.style.cssText = `
+                    position: fixed;
+                    bottom: 20px;
+                    right: 20px;
+                    background: #2ecc71;
+                    color: white;
+                    padding: 15px 25px;
+                    border-radius: 5px;
+                    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+                    transform: translateY(100px);
+                    transition: transform 0.3s;
+                `;
+                notification.textContent = 'Patient supprimé avec succès';
+                document.body.appendChild(notification);
+                
+                setTimeout(() => {
+                    notification.style.transform = 'translateY(0)';
+                }, 10);
+                
+                setTimeout(() => {
+                    notification.style.transform = 'translateY(100px)';
+                    setTimeout(() => notification.remove(), 300);
+                }, 3000);
+            }, 300);
+        }
+
+        // Fermer le modal si on clique en dehors
+        window.onclick = function(event) {
+            const modal = document.getElementById('patientModal');
+            if (event.target == modal) {
+                closeModal();
+            }
+        }
+    </script>
+</head>
+<body>
+    <div id="patientModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitle">Nouveau Patient</h2>
+                <span class="close-btn" onclick="closeModal()">&times;</span>
+            </div>
+            <form id="patientForm">
+                <div class="form-group">
+                    <label for="patientNom">Nom</label>
+                    <input type="text" id="patientNom" required>
+                </div>
+                <div class="form-group">
+                    <label for="patientPrenom">Prénom</label>
+                    <input type="text" id="patientPrenom" required>
+                </div>
+                <div class="form-group">
+                    <label for="patientDateNaissance">Date de Naissance</label>
+                    <input type="date" id="patientDateNaissance" required>
+                </div>
+                <div class="form-group">
+                    <label for="patientTelephone">Téléphone</label>
+                    <input type="tel" id="patientTelephone" required>
+                </div>
+                <div class="form-group">
+                    <label for="patientEmail">Email</label>
+                    <input type="email" id="patientEmail">
+                </div>
+                <div class="form-group">
+                    <label for="patientAdresse">Adresse</label>
+                    <input type="text" id="patientAdresse">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="cancel-btn" onclick="closeModal()">Annuler</button>
+                    <button type="button" class="save-btn" onclick="savePatient()">Enregistrer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <img src="logo.jpg" alt="Logo Cabinet d'Ophtalmologie" style="width: 150px; height: auto; margin-bottom: 10px;">
+            <h2>Cabinet d'Ophtalmologie</h2>
+        </div>
+        <div class="nav-menu">
+            <a href="dashboard.html" class="nav-item">Tableau de Bord</a>
+            <a href="patients.html" class="nav-item active">Patients</a>
+            <a href="rendez-vous.html" class="nav-item">Rendez-vous</a>
+            <a href="facturation.html" class="nav-item">Facturation</a>
+            <a href="examen.html" class="nav-item">Examens</a>
+            <a href="login.html" class="nav-item">Déconnexion</a>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="patients-header">
+            <h1>Gestion des Patients</h1>
+            <button class="add-patient-btn" onclick="addPatient()">+ Nouveau Patient</button>
+        </div>
+
+        <div class="search-bar">
+            <input type="text" placeholder="Rechercher un patient...">
+        </div>
+
+        <div class="patients-table">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Nom</th>
+                        <th>Date de Naissance</th>
+                        <th>Téléphone</th>
+                        <th>Dernier RDV</th>
+                        
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>P001</td>
+                        <td>EL kouach ayman</td>
+                        <td>15/03/1980</td>
+                        <td>06 12 34 56 78</td>
+                        <td>22/04/2023</td>
+                        
+                        <td>
+                            <button class="action-btn edit-btn" onclick="editPatient(this)">Modifier</button>
+                            <button class="action-btn delete-btn" onclick="deletePatient(this)">Supprimer</button>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>P002</td>
+                        <td>Erradi laila</td>
+                        <td>25/07/1992</td>
+                        <td>06 98 76 54 32</td>
+                        <td>18/04/2023</td>
+                        
+                        <td>
+                            <button class="action-btn edit-btn" onclick="editPatient(this)">Modifier</button>
+                            <button class="action-btn delete-btn" onclick="deletePatient(this)">Supprimer</button>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>P003</td>
+                        <td>Benjloun saad</td>
+                        <td>10/11/1975</td>
+                        <td>06 45 67 89 01</td>
+                        <td>15/03/2023</td>
+                        
+                        <td>
+                            <button class="action-btn edit-btn" onclick="editPatient(this)">Modifier</button>
+                            <button class="action-btn delete-btn" onclick="deletePatient(this)">Supprimer</button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</body>
+</html>
